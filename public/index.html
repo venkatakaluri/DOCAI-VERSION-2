@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Document Formatter AI</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: Arial, sans-serif;
+  background: #f0f2f5;
+  min-height: 100vh;
+  padding: 24px 16px;
+}
+.container { max-width: 720px; margin: 0 auto; }
+
+h1 { font-size: 24px; color: #111; margin-bottom: 4px; }
+.tagline { font-size: 13px; color: #777; margin-bottom: 28px; }
+
+/* TABS */
+.tabs { display: flex; gap: 0; margin-bottom: 0; }
+.tab {
+  flex: 1; padding: 12px; text-align: center;
+  background: #e2e5ea; color: #555; font-size: 14px; font-weight: bold;
+  cursor: pointer; border: none; font-family: Arial, sans-serif;
+  border-radius: 8px 8px 0 0; transition: all 0.15s;
+}
+.tab.active { background: #fff; color: #2563eb; }
+
+/* CARD */
+.card {
+  background: #fff;
+  border-radius: 0 0 12px 12px;
+  box-shadow: 0 2px 16px rgba(0,0,0,.09);
+  padding: 28px;
+  margin-bottom: 20px;
+}
+
+label {
+  display: block; font-size: 11px; font-weight: bold;
+  text-transform: uppercase; letter-spacing: 0.6px;
+  color: #555; margin-bottom: 6px; margin-top: 18px;
+}
+label:first-child { margin-top: 0; }
+
+textarea, input[type="text"] {
+  width: 100%; border: 1px solid #ddd; border-radius: 7px;
+  padding: 12px 14px; font-size: 14px; font-family: Arial, sans-serif;
+  color: #111; outline: none; transition: border 0.15s;
+  line-height: 1.7;
+}
+textarea:focus, input[type="text"]:focus { border-color: #2563eb; }
+textarea { min-height: 180px; resize: vertical; }
+
+/* UPLOAD ZONE */
+.upload-zone {
+  border: 2px dashed #ddd; border-radius: 8px;
+  padding: 32px; text-align: center; cursor: pointer;
+  transition: all 0.15s; background: #fafafa;
+}
+.upload-zone:hover, .upload-zone.drag { border-color: #2563eb; background: #eff6ff; }
+.upload-zone .icon { font-size: 32px; margin-bottom: 8px; }
+.upload-zone p { font-size: 14px; color: #555; }
+.upload-zone small { font-size: 12px; color: #999; }
+input[type="file"] { display: none; }
+
+.file-selected {
+  display: none;
+  align-items: center; gap: 10px;
+  padding: 10px 14px; background: #eff6ff;
+  border: 1px solid #bfdbfe; border-radius: 7px; margin-top: 10px;
+}
+.file-selected.show { display: flex; }
+.file-selected span { flex: 1; font-size: 13px; color: #1e40af; font-weight: bold; }
+.file-selected button {
+  background: none; border: none; color: #999;
+  font-size: 18px; cursor: pointer; padding: 0; width: auto;
+}
+.file-selected button:hover { color: #ef4444; }
+
+/* BUTTON */
+.btn {
+  width: 100%; padding: 13px; background: #2563eb; color: #fff;
+  border: none; border-radius: 7px; font-size: 15px; font-weight: bold;
+  cursor: pointer; transition: background 0.15s; font-family: Arial, sans-serif;
+  margin-top: 20px;
+}
+.btn:hover { background: #1d4ed8; }
+.btn:disabled { background: #93c5fd; cursor: not-allowed; }
+
+/* MESSAGES */
+.msg {
+  display: none; padding: 12px 16px; border-radius: 7px;
+  font-size: 13px; line-height: 1.5; margin-top: 14px;
+}
+.msg.info { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; display: block; }
+.msg.ok   { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; display: block; }
+.msg.err  { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; display: block; }
+
+/* EXAMPLES */
+.examples { margin-top: 14px; }
+.examples p { font-size: 12px; color: #999; margin-bottom: 8px; }
+.ex-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.pill {
+  padding: 4px 12px; border-radius: 20px; border: 1px solid #ddd;
+  font-size: 12px; color: #555; cursor: pointer; background: #f8f8f8;
+  transition: all 0.15s;
+}
+.pill:hover { border-color: #2563eb; color: #2563eb; background: #eff6ff; }
+
+/* PANE */
+.pane { display: none; }
+.pane.active { display: block; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>📄 Document Formatter AI</h1>
+  <p class="tagline">Create any document from raw text — or upload & edit an existing Word file</p>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('create')">✏️ Create New Document</button>
+    <button class="tab" onclick="switchTab('edit')">📝 Edit Existing Document</button>
+  </div>
+
+  <!-- CREATE TAB -->
+  <div class="card">
+    <div class="pane active" id="pane-create">
+      <label>Paste your raw text — anything</label>
+      <textarea id="create-text" placeholder="Just paste anything here. Examples:
+
+Class 7 Science Test Photosynthesis
+Q1 what is photosynthesis 2 marks
+Q2 name the organelle 1 mark
+Q3 write the equation 2 marks
+
+OR notes, report, resume, meeting minutes — ANYTHING.
+AI reads it, understands it, formats it perfectly."></textarea>
+
+      <div class="examples">
+        <p>Quick examples:</p>
+        <div class="ex-pills">
+          <span class="pill" onclick="fillCreate('Class 7 science test on photosynthesis. 10 MCQ 1 mark each, 5 short answer 2 marks each, 3 long answer 5 marks each. Total 45 marks, time 2 hours.')">Class test</span>
+          <span class="pill" onclick="fillCreate('Notes on French Revolution for class 10. Causes, key events, key people, outcomes, significance.')">Study notes</span>
+          <span class="pill" onclick="fillCreate('Project report for mobile app development completed in Q4 2024. Team of 4, completed on time, 3 features built, 2 bugs pending, next steps launch on app store.')">Project report</span>
+          <span class="pill" onclick="fillCreate('Resume for Arjun Sharma, full stack developer, 5 years experience, React Node.js PostgreSQL AWS, worked at Infosys and a startup, B.Tech VIT.')">Resume</span>
+          <span class="pill" onclick="fillCreate('Meeting minutes product launch planning. Attendees Rahul PM, Sneha Dev, Anjali Marketing. Topics: launch date, budget, risks. Decisions made, action items.')">Meeting minutes</span>
+          <span class="pill" onclick="fillCreate('Lesson plan for teaching algebra linear equations to class 8 over 5 days. Objectives, activities, homework, assessment each day.')">Lesson plan</span>
+        </div>
+      </div>
+
+      <button class="btn" id="create-btn" onclick="createDoc()">Format &amp; Download Word File</button>
+      <div class="msg" id="create-msg"></div>
+    </div>
+
+    <div class="pane" id="pane-edit">
+      <label>Upload your Word file (.docx)</label>
+      <div class="upload-zone" id="upload-zone"
+        onclick="document.getElementById('file-input').click()"
+        ondragover="dragOver(event)" ondragleave="dragLeave()" ondrop="drop(event)">
+        <div class="icon">📂</div>
+        <p>Click to upload or drag &amp; drop</p>
+        <small>Supports .docx files up to 10MB</small>
+      </div>
+      <input type="file" id="file-input" accept=".docx" onchange="fileSelected(event)">
+      <div class="file-selected" id="file-selected">
+        <span id="file-name">No file</span>
+        <button onclick="removeFile()">✕</button>
+      </div>
+
+      <label>What do you want to change?</label>
+      <textarea id="edit-instruction" rows="4" placeholder="Tell the AI what to do. Examples:
+
+• Add an introduction section at the beginning
+• Remove question number 5
+• Fix all spelling mistakes
+• Change total marks from 50 to 40
+• Add 3 more MCQ questions about the water cycle
+• Reorder sections — put conclusion before references
+• Fix the alignment of the table
+• Change the title to Class 8 Science Test"></textarea>
+
+      <button class="btn" id="edit-btn" onclick="editDoc()">Apply Changes &amp; Download Word File</button>
+      <div class="msg" id="edit-msg"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let selectedFile = null;
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', (i === 0 && tab === 'create') || (i === 1 && tab === 'edit'));
+  });
+  document.getElementById('pane-create').classList.toggle('active', tab === 'create');
+  document.getElementById('pane-edit').classList.toggle('active', tab === 'edit');
+}
+
+function fillCreate(text) {
+  document.getElementById('create-text').value = text;
+}
+
+function setMsg(id, text, type) {
+  const el = document.getElementById(id);
+  el.textContent = text;
+  el.className = 'msg ' + type;
+}
+
+// ── CREATE ──────────────────────────────────────────────────────────────────
+async function createDoc() {
+  const text = document.getElementById('create-text').value.trim();
+  if (!text) { setMsg('create-msg', 'Please paste some text first.', 'err'); return; }
+
+  const btn = document.getElementById('create-btn');
+  btn.disabled = true; btn.textContent = 'Formatting… please wait';
+  setMsg('create-msg', 'AI is reading and formatting your document...', 'info');
+
+  try {
+    const res = await fetch('/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text })
+    });
+
+    if (!res.ok) {
+      const e = await res.json().catch(() => ({ error: 'Server error' }));
+      throw new Error(e.error || 'Server error');
+    }
+
+    await downloadBlob(res);
+    setMsg('create-msg', '✅ Downloaded! Open in Word or Google Docs.', 'ok');
+  } catch (e) {
+    setMsg('create-msg', 'Error: ' + e.message, 'err');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Format & Download Word File';
+  }
+}
+
+// ── EDIT ────────────────────────────────────────────────────────────────────
+async function editDoc() {
+  const instruction = document.getElementById('edit-instruction').value.trim();
+  if (!instruction) { setMsg('edit-msg', 'Please describe what you want to change.', 'err'); return; }
+
+  const btn = document.getElementById('edit-btn');
+  btn.disabled = true; btn.textContent = 'Applying changes… please wait';
+  setMsg('edit-msg', 'AI is reading your document and applying changes...', 'info');
+
+  try {
+    const formData = new FormData();
+    formData.append('instruction', instruction);
+    if (selectedFile) formData.append('file', selectedFile);
+
+    const res = await fetch('/edit', { method: 'POST', body: formData });
+
+    if (!res.ok) {
+      const e = await res.json().catch(() => ({ error: 'Server error' }));
+      throw new Error(e.error || 'Server error');
+    }
+
+    await downloadBlob(res);
+    setMsg('edit-msg', '✅ Updated document downloaded!', 'ok');
+  } catch (e) {
+    setMsg('edit-msg', 'Error: ' + e.message, 'err');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Apply Changes & Download Word File';
+  }
+}
+
+// ── FILE HANDLING ────────────────────────────────────────────────────────────
+function fileSelected(e) {
+  const file = e.target.files[0];
+  if (file) setFile(file);
+}
+function dragOver(e) { e.preventDefault(); document.getElementById('upload-zone').classList.add('drag'); }
+function dragLeave() { document.getElementById('upload-zone').classList.remove('drag'); }
+function drop(e) {
+  e.preventDefault(); dragLeave();
+  const file = e.dataTransfer.files[0];
+  if (file) setFile(file);
+}
+function setFile(file) {
+  selectedFile = file;
+  document.getElementById('file-name').textContent = file.name;
+  document.getElementById('file-selected').classList.add('show');
+  document.getElementById('upload-zone').style.display = 'none';
+}
+function removeFile() {
+  selectedFile = null;
+  document.getElementById('file-input').value = '';
+  document.getElementById('file-selected').classList.remove('show');
+  document.getElementById('upload-zone').style.display = 'block';
+}
+
+// ── DOWNLOAD ─────────────────────────────────────────────────────────────────
+async function downloadBlob(res) {
+  const blob  = await res.blob();
+  const cd    = res.headers.get('Content-Disposition') || '';
+  const match = cd.match(/filename="(.+?)"/);
+  const fname = match ? match[1] : 'document.docx';
+  const url   = URL.createObjectURL(blob);
+  const a     = document.createElement('a');
+  a.href = url; a.download = fname; a.click();
+  URL.revokeObjectURL(url);
+}
+</script>
+</body>
+</html>
